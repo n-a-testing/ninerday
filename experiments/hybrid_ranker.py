@@ -75,7 +75,7 @@ def score_profile(profile, candidates, saved, encoder, embeddings):
     # Average saved vectors independently so long event descriptions cannot truncate the query.
     signals = [embeddings[event["id"]] for event in saved]
     signals = ([encoder.encode([query])[0]] if query else []) + ([np.mean(signals, axis=0)] if signals else [])
-    semantic = np.zeros(len(rows))
+    semantic = np.zeros(len(candidates))
     if signals:
         vector = np.mean(signals, axis=0)
         vector /= max(float(np.linalg.norm(vector)), 1e-8)

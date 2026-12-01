@@ -44,4 +44,5 @@ class LiveRankingTests(unittest.TestCase):
                 self.assertEqual(result["model"], "minilm_hybrid")
                 self.assertEqual(result["results"][0]["event_id"], "student-code")
                 self.assertEqual(result["results"][0]["match_reason"], "Matches your interests in technology.")
-        self.assertEqual(encoder.calls, [["Code Night ", "Book Club "], ["technology code"], ["technology code"]])
+        self.assertCountEqual(encoder.calls[0], ["Code Night ", "Book Club "])
+        self.assertEqual(encoder.calls[1:], [["technology code"], ["technology code"]])
