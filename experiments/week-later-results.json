@@ -1,0 +1,37 @@
+{
+  "window": "2026-11-22, 14 days",
+  "profiles": 12,
+  "pool_before_profile_filters": 271,
+  "rating_count": 340,
+  "label_source": "D3 Claude-assigned judgments, with carry-over. Unjudged items score zero.",
+  "result": {
+    "deployed_logistic": {
+      "ndcg_at_10": 0.4001,
+      "profiles_with_positive_judgments": 12,
+      "judged_in_top_10": 86,
+      "total_in_top_10": 120,
+      "repeated_series_in_top_10": 39
+    },
+    "rules": {
+      "ndcg_at_10": 0.3648,
+      "profiles_with_positive_judgments": 12,
+      "judged_in_top_10": 81,
+      "total_in_top_10": 120,
+      "repeated_series_in_top_10": 16
+    },
+    "embedding": {
+      "ndcg_at_10": 0.7101,
+      "profiles_with_positive_judgments": 12,
+      "judged_in_top_10": 112,
+      "total_in_top_10": 120,
+      "repeated_series_in_top_10": 38
+    },
+    "hybrid": {
+      "ndcg_at_10": 0.6024,
+      "profiles_with_positive_judgments": 12,
+      "judged_in_top_10": 96,
+      "total_in_top_10": 120,
+      "repeated_series_in_top_10": 20
+    }
+  }
+}
