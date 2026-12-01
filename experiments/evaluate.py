@@ -9,6 +9,7 @@ import random
 import joblib
 
 from experiments.hybrid_ranker import MiniLM, rank_profile
+from experiments.personalized_ranker import TYPED_MATCH_FLOOR, CrossEncoder, rank_for_student, rank_shortlist
 from pipeline_def import build_pool, event_text, group_key, parse_dt
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -106,6 +107,7 @@ def main():
     run.add_argument("--model-dir", type=Path, required=True)
     run.add_argument("--d3-repo", type=Path, required=True)
     run.add_argument("--review-dir", type=Path)
+    run.add_argument("--cross-encoder-dir", type=Path)
     score = modes.add_parser("score-review")
     score.add_argument("--key", type=Path, required=True)
     score.add_argument("--ratings", type=Path, required=True)
@@ -129,6 +131,19 @@ def main():
     vectors = encoder.encode([event_text(events[event]) for event in to_encode])
     embeddings = dict(zip(to_encode, vectors, strict=True))
     rankings = {p["profile_id"]: rank_profile(p, pool, bundle, encoder, embeddings) for p in profiles}
+    reranker = CrossEncoder(args.cross_encoder_dir) if args.cross_encoder_dir else None
+    for profile in profiles:
+        saved_ids = set(profile["saved_ids"])
+        eligible = [event for event in pool if event["id"] not in saved_ids
+                    and (event.get("tags") or {}).get("audience_restricted") != "yes"]
+        methods = rankings[profile["profile_id"]]
+        methods["date_order"] = [event["id"] for event in eligible[:10]]
+        history = [events[event_id] for event_id in profile["saved_ids"] if event_id in events]
+        methods["embedding_with_match_guard"] = rank_for_student(
+            profile, eligible, history, encoder, embeddings, min_similarity=TYPED_MATCH_FLOOR
+        )
+        if reranker:
+            methods.update(rank_shortlist(profile, eligible, history, encoder, embeddings, reranker))
     ratings = read_ratings(args.d3_repo / "data/judgments_t2.csv")
     # Restricted or saved events are ineligible for every method, including the ideal ordering.
     eligible = {event["id"] for event in pool if (event.get("tags") or {}).get("audience_restricted") != "yes"}
@@ -140,6 +155,7 @@ def main():
         "profiles": len(profiles),
         "pool_before_profile_filters": len(pool),
         "rating_count": len(ratings),
+        "typed_match_floor": TYPED_MATCH_FLOOR,
         "label_source": "D3 Claude-assigned judgments, with carry-over. Unjudged items score zero.",
         "result": metrics(rankings, ratings, {event["id"]: group_key(event) for event in pool}),
     }, indent=2))

@@ -1,5 +1,7 @@
 # NinerDay ranking pilot
 
+See [filtered personalized recommendations](filtered-personalization.md) for the filter-first prototype and cross-encoder comparison.
+
 This offline experiment compares the shipped logistic model with topic rules, MiniLM sentence similarity, and a hybrid. The hybrid combines semantic similarity (75%), interest-topic matches (15%), and overlap with saved-event topics (10%). Available signals are renormalized, and a small penalty moves repeat series and organizers down the results. The weights were fixed for this replay. The app and API continue to use the shipped model.
 
 ## Reproduce the replay

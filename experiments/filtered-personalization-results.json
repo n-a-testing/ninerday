@@ -1,0 +1,66 @@
+{
+  "window": "2026-11-22, 14 days",
+  "profiles": 12,
+  "pool_before_profile_filters": 271,
+  "rating_count": 340,
+  "typed_match_floor": 0.4,
+  "label_source": "D3 Claude-assigned judgments, with carry-over. Unjudged items score zero.",
+  "result": {
+    "deployed_logistic": {
+      "ndcg_at_10": 0.4001,
+      "profiles_with_positive_judgments": 12,
+      "judged_in_top_10": 86,
+      "total_in_top_10": 120,
+      "repeated_series_in_top_10": 39
+    },
+    "rules": {
+      "ndcg_at_10": 0.3648,
+      "profiles_with_positive_judgments": 12,
+      "judged_in_top_10": 81,
+      "total_in_top_10": 120,
+      "repeated_series_in_top_10": 16
+    },
+    "embedding": {
+      "ndcg_at_10": 0.7101,
+      "profiles_with_positive_judgments": 12,
+      "judged_in_top_10": 112,
+      "total_in_top_10": 120,
+      "repeated_series_in_top_10": 38
+    },
+    "hybrid": {
+      "ndcg_at_10": 0.6024,
+      "profiles_with_positive_judgments": 12,
+      "judged_in_top_10": 96,
+      "total_in_top_10": 120,
+      "repeated_series_in_top_10": 20
+    },
+    "date_order": {
+      "ndcg_at_10": 0.1561,
+      "profiles_with_positive_judgments": 12,
+      "judged_in_top_10": 120,
+      "total_in_top_10": 120,
+      "repeated_series_in_top_10": 36
+    },
+    "embedding_with_match_guard": {
+      "ndcg_at_10": 0.2933,
+      "profiles_with_positive_judgments": 12,
+      "judged_in_top_10": 36,
+      "total_in_top_10": 39,
+      "repeated_series_in_top_10": 16
+    },
+    "cross_encoder": {
+      "ndcg_at_10": 0.5956,
+      "profiles_with_positive_judgments": 12,
+      "judged_in_top_10": 91,
+      "total_in_top_10": 120,
+      "repeated_series_in_top_10": 33
+    },
+    "semantic_reranked": {
+      "ndcg_at_10": 0.7082,
+      "profiles_with_positive_judgments": 12,
+      "judged_in_top_10": 103,
+      "total_in_top_10": 120,
+      "repeated_series_in_top_10": 38
+    }
+  }
+}
