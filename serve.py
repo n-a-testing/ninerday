@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, AwareDatetime, StringConstraints, field_validator
 from catalog import CatalogUnavailable, current_window, read_window
 from pipeline_def import EventProfileFeatures, recommend_bundle
+from live_ranker import hybrid_recommendations, load_ranker
 
 ARTIFACT_PATH = Path(os.environ.get('PIPELINE_PATH', Path(__file__).with_name('pipeline.joblib')))
 BUNDLE = None
@@ -141,6 +142,15 @@ def live_recommendations(request: LiveRecommendationRequest):
         raise HTTPException(status_code=503, detail="Current campus calendar unavailable.")
     excluded = set(bundle['excluded_ids'])
     catalog = [e for e in snapshot['events'] if e['id'] not in excluded]
+    model_dir = os.getenv("MINILM_MODEL_DIR")
+    if model_dir and (profile["interests"] or profile["saved_ids"] or profile["free_text"].strip()):
+        try:
+            results = hybrid_recommendations(load_ranker(model_dir), catalog, profile, request.limit)
+            if results is not None:
+                return {"model": "minilm_hybrid", "mode": "model", "as_of": profile["as_of"],
+                        "sources": snapshot["sources"], "results": results}
+        except Exception:
+            logging.getLogger(__name__).exception("Live hybrid ranker unavailable")
     result = recommend_bundle({**bundle, 'catalog':catalog}, profile, request.limit)
     images = {e["id"]: e.get("image_url") for e in catalog}
     for event in result["results"]:

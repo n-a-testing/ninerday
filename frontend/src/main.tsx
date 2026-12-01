@@ -71,7 +71,7 @@ const resources = [
 type Search =
   | { state: "loading" }
   | { state: "error"; message: string }
-  | { state: "ready"; more:boolean; events: CampusEvent[]; mode:"model"|"calendar"; sources:Record<string,string> };
+  | { state: "ready"; model?:string; more:boolean; events: CampusEvent[]; mode:"model"|"calendar"; sources:Record<string,string> };
 
 function EventRow({
   event,
@@ -500,7 +500,7 @@ function App() {
                 </Button>
               </div>
             ) : tab==="Events" && view==="discover" && !listMode && (rows.length>0||batch.length>0) ? (
-              card?<SwipeDeck key={card.event_id} event={card} interestMatch={interestMatch?"You selected "+interestMatch+" as an interest. This event has that topic.":savedMatch?"Shares the "+savedMatch+" topic with one of your saved events.":undefined} details={()=>setDetail(card)} save={()=>swipe(card,true)} skip={()=>swipe(card,false)} undo={reviewed.length?undoSwipe:undefined}/>:
+              card?<SwipeDeck key={card.event_id} event={card} interestMatch={card.match_reason??(interestMatch?"You selected "+interestMatch+" as an interest. This event has that topic.":savedMatch?"Shares the "+savedMatch+" topic with one of your saved events.":undefined)} details={()=>setDetail(card)} save={()=>swipe(card,true)} skip={()=>swipe(card,false)} undo={reviewed.length?undoSwipe:undefined}/>:
               <div className="state"><h3>You’re caught up</h3>{search.state==="ready"&&search.more&&batch.length+reviewed.length<=2000&&<Button onClick={()=>{setBatch([...new Set([...batch,...reviewed.map(r=>r.event.event_id)])]);setReviewed([])}}>Find more events</Button>}{reviewed.length>0&&<Button variant="outline" onClick={undoSwipe}>Undo last swipe</Button>}<Button variant="outline" onClick={()=>setTab("Saved")}>Open Saved</Button></div>
             ) : listRows.length === 0 ? (
               <div className="state">
@@ -530,7 +530,9 @@ function App() {
                 ))}
               </ol>{tab==="Events"&&listMode&&search.state==="ready"&&search.more&&listRows.length<=2000&&<Button variant="outline" onClick={()=>{setPreviousPages(listRows);setBatch(listRows.map(e=>e.event_id))}}>Show more events</Button>}</>
             )}
-          {tab==="Events"&&view==="discover"&&!eventQuery&&<details className="match-explanation"><summary>How event ranking works</summary><p>The trained model scores events in the first two weeks using your interests, search words, saved events, and listing details. Higher scores appear first. Later matches appear by date. The model learned from AI-assigned relevance judgments. The Free Food filter checks organizer wording independently of the score.</p></details>}
+          {tab==="Events"&&view==="discover"&&!eventQuery&&<details className="match-explanation"><summary>How event ranking works</summary><p>{search.state==="ready"&&search.model==="minilm_hybrid"
+            ?"MiniLM compares the meaning of event descriptions with your preferences and saved events. Shared topics add weight, and repeated events move down to make room for variety."
+            :"The trained model scores events in the first two weeks using your interests, search words, saved events, and listing details."} Later matches appear by date. The Free Food filter checks wording from event organizers.</p></details>}
           </section>
         )}
         {tab === "About" && (

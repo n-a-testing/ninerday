@@ -68,19 +68,9 @@ def rank(pool, scores, k=10, diversify=False):
     return results
 
 
-def rank_profile(profile, pool, bundle, encoder, embeddings):
-    catalog = bundle["catalog"]
-    saved_ids = set(profile.get("saved_ids") or [])
-    saved = [event for event in catalog if event["id"] in saved_ids]
+def score_profile(profile, candidates, saved, encoder, embeddings):
     interests = set(profile.get("interests") or [])
     saved_topics = set().union(*(tags_of(event) for event in saved))
-    rows = [row for row in make_rows(profile, pool, catalog)
-            if row["event"]["id"] not in saved_ids
-            and (row["event"].get("tags") or {}).get("audience_restricted") != "yes"]
-    if not rows:
-        return {name: [] for name in ("deployed_logistic", "rules", "embedding", "hybrid")}
-    candidates = [row["event"] for row in rows]
-
     query = " ".join(filter(None, (" ".join(sorted(interests)), profile.get("free_text", "").strip())))
     # Average saved vectors independently so long event descriptions cannot truncate the query.
     signals = [embeddings[event["id"]] for event in saved]
@@ -98,10 +88,25 @@ def rank_profile(profile, pool, bundle, encoder, embeddings):
     # Set weights before viewing the review window. They remain fixed for the pilot.
     weights = np.array([0.75 * bool(signals), 0.15 * bool(interests), 0.10 * bool(saved_topics)])
     hybrid = (weights @ np.stack([semantic, interest, history])) / max(weights.sum(), 1e-8)
+    return semantic, interest, history, hybrid, bool(weights.sum())
+
+
+def rank_profile(profile, pool, bundle, encoder, embeddings):
+    catalog = bundle["catalog"]
+    saved_ids = set(profile.get("saved_ids") or [])
+    saved = [event for event in catalog if event["id"] in saved_ids]
+    rows = [row for row in make_rows(profile, pool, catalog)
+            if row["event"]["id"] not in saved_ids
+            and (row["event"].get("tags") or {}).get("audience_restricted") != "yes"]
+    if not rows:
+        return {name: [] for name in ("deployed_logistic", "rules", "embedding", "hybrid")}
+    candidates = [row["event"] for row in rows]
+
+    semantic, interest, history, hybrid, has_signals = score_profile(profile, candidates, saved, encoder, embeddings)
     logistic = bundle["pipeline"].predict_proba(rows)[:, 1]
     return {
         "deployed_logistic": rank(candidates, logistic),
         "rules": rank(candidates, (2 * interest + history) / 3, diversify=True),
         "embedding": rank(candidates, semantic),
-        "hybrid": rank(candidates, hybrid, diversify=bool(weights.sum())),
+        "hybrid": rank(candidates, hybrid, diversify=has_signals),
     }

@@ -20,7 +20,9 @@ export default async function handler(req, res) {
     try {
       const {view,until,seen_ids,free_food_only,...profile}=JSON.parse(body);
       const input = {...profile, as_of:listing.as_of};
-      const ranked = await fetch(model, {method:"POST", body:JSON.stringify(input), headers, signal:AbortSignal.timeout(2200)});
+      const personalized = input.interests?.length || input.saved_ids?.length || input.free_text?.trim();
+      const ranked = await fetch(model, {method:"POST", body:JSON.stringify(input), headers,
+        signal:AbortSignal.timeout(personalized ? 8000 : 2200)});
       if (ranked.ok) {
         const result = await ranked.json();
         if (result.mode === "model" && Array.isArray(result.results)) {
@@ -30,7 +32,7 @@ export default async function handler(req, res) {
           const details=new Map(listing.results.map(e=>[e.event_id,e]));
           const blended=[...result.results.map(e=>({...details.get(e.event_id),...e})),...listing.results.filter(e=>!ids.has(e.event_id))];
           const crossPosts=identifyCrossPosts(blended);
-          return res.status(200).json({...listing,mode:"model",results:blended.filter(event=>!crossPosts.has(event)).slice(0,input.limit||10)});
+          return res.status(200).json({...listing,mode:"model",model:result.model,results:blended.filter(event=>!crossPosts.has(event)).slice(0,input.limit||10)});
         }
       }
     } catch { /* Show current, date-ordered calendar results during a model outage. */ }

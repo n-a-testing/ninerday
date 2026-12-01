@@ -24,6 +24,7 @@ export type CampusEvent = {
   topics: string[];
   score?: number;
   source?: string;
+  match_reason?: string | null;
 };
 export type Filters = {
   interests: Topic[];
@@ -56,7 +57,7 @@ export function midnightET(date: string) {
 export async function recommend(
   filters: Filters, ids: string[], signal: AbortSignal, source?:string,
   view:"discover"|"browse"|"search"="discover", seen:string[]=[]
-): Promise<{events: CampusEvent[], mode: "model" | "calendar", sources: Record<string,string>, more:boolean}> {
+): Promise<{events: CampusEvent[], mode: "model" | "calendar", sources: Record<string,string>, more:boolean, model?:string}> {
   let until:string|undefined;
   if(filters.through){
     const next=new Date(filters.through+"T12:00:00Z");next.setUTCDate(next.getUTCDate()+1);
@@ -84,7 +85,7 @@ export async function recommend(
   const body = await res.json();
   if (!Array.isArray(body.results))
     throw new Error("The event service returned an unreadable response.");
-  return {events:body.results, more:body.has_more===true, mode:body.mode === "model" ? "model" : "calendar", sources:body.sources || {}};
+  return {events:body.results, model:typeof body.model==="string"?body.model:undefined, more:body.has_more===true, mode:body.mode === "model" ? "model" : "calendar", sources:body.sources || {}};
 }
 
 export const storageKey = "charlotte-event-guide.saved.v1";
